@@ -64,6 +64,7 @@ int HOT IRAM_ATTR GPIOOneWireBus::reset_int() {
 }
 
 void HOT IRAM_ATTR GPIOOneWireBus::write_bit_(bool bit) {
+  taskENTER_CRITICAL();           //<<<<<<<<<<<<<<<<<<
   // drive bus low
   this->pin_.digital_write(false);
 
@@ -74,18 +75,22 @@ void HOT IRAM_ATTR GPIOOneWireBus::write_bit_(bool bit) {
   // recovery time: t_rec: min=1µs
   // ds18b20 appears to read the bus after roughly 14µs
   uint32_t delay0 = bit ? 6 : 60;
-  uint32_t delay1 = bit ? 64 : 10;
-
+  //uint32_t delay1 = bit ? 64 : 10;
+  
   // delay A/C
   delayMicroseconds(delay0);
   // release bus
   this->pin_.digital_write(true);
+  taskEXIT_CRITICAL();            //<<<<<<<<<<<<<<<<<<
+  uint32_t delay1 = bit ? 59 : 5; //<<<<<<<<<<<<<<<<<<
   // delay B/D
   delayMicroseconds(delay1);
 }
 
 bool HOT IRAM_ATTR GPIOOneWireBus::read_bit_() {
-  // drive bus low
+  
+  bool r;                           //<<<<<<<<<<<<<<<<<<
+  taskENTER_CRITICAL();             //<<<<<<<<<<<<<<<<<<
   this->pin_.digital_write(false);
 
   // datasheet says >= 1µs
@@ -96,13 +101,15 @@ bool HOT IRAM_ATTR GPIOOneWireBus::read_bit_() {
 
   delayMicroseconds(8);
   // sample bus to read bit from peer
-  bool r = this->pin_.digital_read();
+  r = this->pin_.digital_read();
+  taskEXIT_CRITICAL();             //<<<<<<<<<<<<<<<<<<
 
   // read slot is at least 60µs
   delayMicroseconds(50);
 
-  this->pin_.digital_write(true);
   this->pin_.pin_mode(gpio::FLAG_OUTPUT);
+  this->pin_.digital_write(true);
+  
   return r;
 }
 
